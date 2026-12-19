@@ -1,0 +1,22 @@
+# Secrets: Twitter/X API keys live here. Never commit.
+.env
+
+# Python environment and caches
+venv/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Trained models (random_forest.pkl is ~225 MB, over GitHub's 100 MB limit).
+# Recreate them with: python train_ml_models.py
+models/*.pkl
+
+# Datasets: download from Kaggle (see README). Keep the small results summary.
+data/*.csv
+!data/ml_results_summary.csv
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
