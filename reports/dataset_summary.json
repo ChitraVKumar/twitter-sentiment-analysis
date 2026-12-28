@@ -1,0 +1,181 @@
+{
+  "rows": 74682,
+  "tweets": 12447,
+  "versions_per_tweet": [
+    6,
+    6
+  ],
+  "brands": 32,
+  "missing_text": 686,
+  "irrelevant_rows": 12990,
+  "rows_used": 55940,
+  "tweets_used": 10032,
+  "median_words": 17,
+  "sentiment": {
+    "Negative": 20612,
+    "Neutral": 16919,
+    "Positive": 18409
+  },
+  "brand_sentiment": {
+    "Amazon": {
+      "Negative": 94,
+      "Neutral": 205,
+      "Positive": 51
+    },
+    "ApexLegends": {
+      "Negative": 98,
+      "Neutral": 157,
+      "Positive": 102
+    },
+    "AssassinsCreed": {
+      "Negative": 61,
+      "Neutral": 25,
+      "Positive": 237
+    },
+    "Battlefield": {
+      "Negative": 78,
+      "Neutral": 59,
+      "Positive": 97
+    },
+    "Borderlands": {
+      "Negative": 70,
+      "Neutral": 98,
+      "Positive": 165
+    },
+    "CS-GO": {
+      "Negative": 56,
+      "Neutral": 90,
+      "Positive": 122
+    },
+    "CallOfDuty": {
+      "Negative": 147,
+      "Neutral": 62,
+      "Positive": 71
+    },
+    "CallOfDutyBlackopsColdWar": {
+      "Negative": 92,
+      "Neutral": 58,
+      "Positive": 140
+    },
+    "Cyberpunk2077": {
+      "Negative": 62,
+      "Neutral": 78,
+      "Positive": 152
+    },
+    "Dota2": {
+      "Negative": 118,
+      "Neutral": 97,
+      "Positive": 91
+    },
+    "FIFA": {
+      "Negative": 191,
+      "Neutral": 17,
+      "Positive": 82
+    },
+    "Facebook": {
+      "Negative": 119,
+      "Neutral": 130,
+      "Positive": 26
+    },
+    "Fortnite": {
+      "Negative": 115,
+      "Neutral": 28,
+      "Positive": 89
+    },
+    "Google": {
+      "Negative": 99,
+      "Neutral": 134,
+      "Positive": 59
+    },
+    "GrandTheftAuto(GTA)": {
+      "Negative": 96,
+      "Neutral": 51,
+      "Positive": 100
+    },
+    "Hearthstone": {
+      "Negative": 87,
+      "Neutral": 115,
+      "Positive": 137
+    },
+    "HomeDepot": {
+      "Negative": 148,
+      "Neutral": 54,
+      "Positive": 122
+    },
+    "LeagueOfLegends": {
+      "Negative": 106,
+      "Neutral": 136,
+      "Positive": 99
+    },
+    "MaddenNFL": {
+      "Negative": 283,
+      "Neutral": 32,
+      "Positive": 65
+    },
+    "Microsoft": {
+      "Negative": 125,
+      "Neutral": 139,
+      "Positive": 96
+    },
+    "NBA2K": {
+      "Negative": 243,
+      "Neutral": 45,
+      "Positive": 67
+    },
+    "Nvidia": {
+      "Negative": 87,
+      "Neutral": 145,
+      "Positive": 128
+    },
+    "Overwatch": {
+      "Negative": 104,
+      "Neutral": 48,
+      "Positive": 119
+    },
+    "PlayStation5(PS5)": {
+      "Negative": 68,
+      "Neutral": 82,
+      "Positive": 152
+    },
+    "PlayerUnknownsBattlegrounds(PUBG)": {
+      "Negative": 114,
+      "Neutral": 42,
+      "Positive": 65
+    },
+    "RedDeadRedemption(RDR)": {
+      "Negative": 50,
+      "Neutral": 134,
+      "Positive": 153
+    },
+    "TomClancysGhostRecon": {
+      "Negative": 145,
+      "Neutral": 134,
+      "Positive": 100
+    },
+    "TomClancysRainbowSix": {
+      "Negative": 186,
+      "Neutral": 109,
+      "Positive": 86
+    },
+    "Verizon": {
+      "Negative": 179,
+      "Neutral": 92,
+      "Positive": 87
+    },
+    "WorldOfCraft": {
+      "Negative": 56,
+      "Neutral": 177,
+      "Positive": 122
+    },
+    "Xbox(Xseries)": {
+      "Negative": 60,
+      "Neutral": 68,
+      "Positive": 126
+    },
+    "johnson&johnson": {
+      "Negative": 136,
+      "Neutral": 168,
+      "Positive": 42
+    }
+  }
+}
