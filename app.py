@@ -185,7 +185,7 @@ def about_page():
 **Limits.** The model reads English tweets, mostly about video games. It gets about one in three wrong
 overall, does worst on neutral tweets, and can miss sarcasm.
 
-**Developer.** Deekshita, Final Year Computer Science Project, University of Leicester
+**Developer.** [Chitra V Kumar](https://github.com/ChitraVKumar)
 
 [Report and code on GitHub](https://github.com/ChitraVKumar/twitter-sentiment-analysis)
 """)
