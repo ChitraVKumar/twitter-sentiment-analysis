@@ -1,204 +1,207 @@
-import pandas as pd
+"""Step 2. Compare the models, test them on unseen tweets and save the best one.
+
+Run: python train_ml_models.py   (about three minutes on four cores)
+"""
+
+import joblib
 import numpy as np
-from sklearn.model_selection import train_test_split
+import pandas as pd
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import confusion_matrix
+from sklearn.model_selection import StratifiedGroupKFold, cross_val_score, train_test_split
 from sklearn.naive_bayes import MultinomialNB
-from sklearn.metrics import classification_report, accuracy_score, confusion_matrix
-import matplotlib.pyplot as plt
-import seaborn as sns
-from tqdm import tqdm
-import joblib
-import time
+from sklearn.pipeline import make_pipeline
+from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
+
+from src.sentiment import (BLUE, CHARTS, INK, LABELS, LIGHT, MODEL_FILE, MUTED, SEED, TOKEN_PATTERN, HeavyCleaner,
+                           accuracy_interval, chart_style, clean, grouped_split, load_raw, predict, save_json, score,
+                           vader_label)
 
 
-print(" MACHINE LEARNING SENTIMENT CLASSIFICATION")
+def heavy_tfidf():
+    """The first version's features, for text that went through HeavyCleaner."""
+    return TfidfVectorizer(max_features=10_000, ngram_range=(1, 2), min_df=2, max_df=0.9)
 
 
-# Load data
-print("\n Loading preprocessed data...")
-df = pd.read_csv('data/tweets_preprocessed.csv')
+def light_tfidf():
+    """Text almost as written: stop words, punctuation and emoji all stay."""
+    return TfidfVectorizer(max_features=50_000, ngram_range=(1, 2), min_df=2, sublinear_tf=True,
+                           token_pattern=TOKEN_PATTERN, dtype=np.float32)
 
-# Remove 'Irrelevant' for training
-df = df[df['sentiment'] != 'Irrelevant'].copy()
-print(f" Loaded {len(df)} tweets (3 classes: Positive, Negative, Neutral)")
 
-# Prepare data
-print("\n Preparing data...")
-X = df['processed_text']
-y = df['sentiment']
-
-print(f"   Features (X): {len(X)} tweets")
-print(f"   Labels (y): {y.value_counts().to_dict()}")
-
-# Train-test split
-print("\n Splitting data (80% train, 20% test)...")
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
-
-print(f"   Training set: {len(X_train)} tweets")
-print(f"   Test set: {len(X_test)} tweets")
-
-# TF-IDF Vectorization
-print("\n Converting text to TF-IDF features...")
-print("   This may take 1-2 minutes...")
-
-vectorizer = TfidfVectorizer(
-    max_features=10000,      # Top 10,000 words
-    ngram_range=(1, 2),      # Unigrams and bigrams
-    min_df=2,                # Word must appear at least 2 times
-    max_df=0.9               # Ignore words in >90% of documents
-)
-
-X_train_tfidf = vectorizer.fit_transform(X_train)
-X_test_tfidf = vectorizer.transform(X_test)
-
-print(f" TF-IDF matrix shape: {X_train_tfidf.shape}")
-print(f"   Vocabulary size: {len(vectorizer.vocabulary_)}")
-
-# Save vectorizer
-joblib.dump(vectorizer, 'models/tfidf_vectorizer.pkl')
-print(" Saved: models/tfidf_vectorizer.pkl")
-
-# Train models
-models = {
-    'Logistic Regression': LogisticRegression(max_iter=1000, random_state=42),
-    'Naive Bayes': MultinomialNB(),
-    'Random Forest': RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1)
-}
-
-results = {}
-
-for model_name, model in models.items():
-    
-    print(f" Training {model_name}...")
-
-    
-    start_time = time.time()
-    
-    # Train
-    model.fit(X_train_tfidf, y_train)
-    
-    # Predict
-    y_pred = model.predict(X_test_tfidf)
-    
-    # Calculate metrics
-    accuracy = accuracy_score(y_test, y_pred)
-    
-    training_time = time.time() - start_time
-    
-    print(f" Training complete in {training_time:.2f} seconds")
-    print(f" Accuracy: {accuracy*100:.2f}%")
-    
-    # Store results
-    results[model_name] = {
-        'model': model,
-        'accuracy': accuracy,
-        'predictions': y_pred,
-        'training_time': training_time
+def candidates():
+    """Name -> (text column, unfitted model)."""
+    return {
+        "Naive Bayes, heavy cleaning": ("heavy", make_pipeline(heavy_tfidf(), MultinomialNB())),
+        "Logistic regression, heavy cleaning": (
+            "heavy", make_pipeline(heavy_tfidf(), LogisticRegression(max_iter=1000))),
+        "Random forest, heavy cleaning": (
+            "heavy", make_pipeline(heavy_tfidf(), RandomForestClassifier(100, random_state=SEED, n_jobs=-1))),
+        "Naive Bayes, light cleaning": ("text", make_pipeline(light_tfidf(), MultinomialNB())),
+        "Logistic regression, light cleaning": (
+            "text", make_pipeline(light_tfidf(), LogisticRegression(max_iter=1000))),
     }
-    
-    # Classification report
-    print(f"\n Classification Report:")
-    print(classification_report(y_test, y_pred))
-    
-    # Save model
-    model_filename = f"models/{model_name.lower().replace(' ', '_')}.pkl"
-    joblib.dump(model, model_filename)
-    print(f" Saved: {model_filename}")
-
-# Compare models
-
-print("MODEL COMPARISON")
 
 
-comparison_df = pd.DataFrame({
-    'Model': list(results.keys()),
-    'Accuracy (%)': [results[m]['accuracy']*100 for m in results.keys()],
-    'Training Time (s)': [results[m]['training_time'] for m in results.keys()]
-})
-
-print(comparison_df.to_string(index=False))
-
-best_model_name = max(results, key=lambda x: results[x]['accuracy'])
-best_accuracy = results[best_model_name]['accuracy']
-
-print(f"\n Best Model: {best_model_name}")
-print(f"   Accuracy: {best_accuracy*100:.2f}%")
-
-# Visualizations
-print("\n Creating visualizations...")
-
-fig, axes = plt.subplots(2, 2, figsize=(14, 10))
-
-# 1. Model Comparison - Accuracy
-models_list = list(results.keys())
-accuracies = [results[m]['accuracy']*100 for m in models_list]
-
-axes[0, 0].bar(range(len(models_list)), accuracies, color=['#3498db', '#e74c3c', '#2ecc71'],
-              edgecolor='black')
-axes[0, 0].set_xticks(range(len(models_list)))
-axes[0, 0].set_xticklabels(models_list, rotation=45, ha='right')
-axes[0, 0].set_ylabel('Accuracy (%)')
-axes[0, 0].set_title('Model Accuracy Comparison', fontsize=14, fontweight='bold')
-axes[0, 0].set_ylim(0, 100)
-for i, v in enumerate(accuracies):
-    axes[0, 0].text(i, v + 2, f'{v:.1f}%', ha='center', fontweight='bold')
-
-# 2. Training Time Comparison
-times = [results[m]['training_time'] for m in models_list]
-
-axes[0, 1].bar(range(len(models_list)), times, color=['#3498db', '#e74c3c', '#2ecc71'],
-              edgecolor='black')
-axes[0, 1].set_xticks(range(len(models_list)))
-axes[0, 1].set_xticklabels(models_list, rotation=45, ha='right')
-axes[0, 1].set_ylabel('Time (seconds)')
-axes[0, 1].set_title('Training Time Comparison', fontsize=14, fontweight='bold')
-
-# 3. Confusion Matrix (Best Model)
-cm = confusion_matrix(y_test, results[best_model_name]['predictions'],
-                     labels=['Negative', 'Neutral', 'Positive'])
-
-sns.heatmap(cm, annot=True, fmt='d', cmap='Blues',
-           xticklabels=['Negative', 'Neutral', 'Positive'],
-           yticklabels=['Negative', 'Neutral', 'Positive'],
-           ax=axes[1, 0])
-axes[1, 0].set_title(f'Confusion Matrix - {best_model_name}', fontsize=14, fontweight='bold')
-axes[1, 0].set_ylabel('True Label')
-axes[1, 0].set_xlabel('Predicted Label')
-
-# 4. Class-wise Accuracy (Best Model)
-class_accuracies = []
-for sentiment in ['Negative', 'Neutral', 'Positive']:
-    mask = y_test == sentiment
-    correct = (y_test[mask] == results[best_model_name]['predictions'][mask]).sum()
-    acc = (correct / mask.sum()) * 100
-    class_accuracies.append(acc)
-
-axes[1, 1].bar(['Negative', 'Neutral', 'Positive'], class_accuracies,
-              color=['#E74C3C', '#95A5A6', '#2ECC71'], edgecolor='black')
-axes[1, 1].set_title(f'Per-Class Accuracy - {best_model_name}', fontsize=14, fontweight='bold')
-axes[1, 1].set_ylabel('Accuracy (%)')
-axes[1, 1].set_ylim(0, 100)
-for i, v in enumerate(class_accuracies):
-    axes[1, 1].text(i, v + 2, f'{v:.1f}%', ha='center', fontweight='bold')
-
-plt.tight_layout()
-plt.savefig('data/ml_models_comparison.png', dpi=300, bbox_inches='tight')
-print(" Saved: data/ml_models_comparison.png")
-
-# Save results summary
-results_summary = pd.DataFrame({
-    'Model': models_list,
-    'Accuracy': [results[m]['accuracy'] for m in models_list],
-    'Training_Time': [results[m]['training_time'] for m in models_list]
-})
-results_summary.to_csv('data/ml_results_summary.csv', index=False)
-print(" Saved: data/ml_results_summary.csv")
+def random_split_check(df):
+    """Repeat the first version's test, where versions of one tweet land on both sides."""
+    train, test = train_test_split(df, test_size=0.2, random_state=SEED, stratify=df["sentiment"])
+    result = {"test_rows_with_a_version_in_training": round(float(test["group"].isin(train["group"]).mean()), 4)}
+    for name, (column, model) in candidates().items():
+        model.fit(train[column], train["sentiment"])
+        result[name] = score(test["sentiment"], model.predict(test[column]))
+    return result
 
 
-print(" MACHINE LEARNING TRAINING COMPLETE!")
+def evaluate(df):
+    train, test = grouped_split(df)
+    folds = StratifiedGroupKFold(n_splits=3, shuffle=True, random_state=SEED)
+    results, fitted = {}, {}
 
-print(f"\n Best Model: {best_model_name} ({best_accuracy*100:.2f}% accuracy)")
+    vader = SentimentIntensityAnalyzer()
+    for name, column in {"VADER, heavy cleaning": "heavy", "VADER, light cleaning": "text"}.items():
+        labels = [vader_label(vader.polarity_scores(t)["compound"]) for t in test[column]]
+        results[name] = score(test["sentiment"], labels)
+    results["Always guess the most common class"] = score(
+        test["sentiment"], [train["sentiment"].mode()[0]] * len(test))
+
+    for name, (column, model) in candidates().items():
+        cv = cross_val_score(model, train[column], train["sentiment"], groups=train["group"], cv=folds)
+        fitted[name] = model.fit(train[column], train["sentiment"])
+        results[name] = {"cv_accuracy": round(float(cv.mean()), 4),
+                         **score(test["sentiment"], model.predict(test[column]))}
+        print(f"{name}: {results[name]}", flush=True)
+
+    # The choice uses cross-validation on the training tweets. The test tweets only score it.
+    best = max(fitted, key=lambda n: results[n]["cv_accuracy"])
+    return train, test, results, best, fitted[best], candidates()[best][0]
+
+
+def describe_best(test, model, column):
+    predicted, confidence = predict(model, test[column])
+    correct = predicted == test["sentiment"].to_numpy()
+    first = ~test["tweet_id"].duplicated().to_numpy()
+    matrix = confusion_matrix(test["sentiment"], predicted, labels=LABELS)
+    return {
+        "accuracy_95_interval": accuracy_interval(correct, test["group"]),
+        "accuracy_one_version_per_tweet": round(float(correct[first].mean()), 4),
+        "confusion_matrix": {"labels": LABELS, "rows_are_true": matrix.tolist()},
+        "accuracy_by_class": {s: round(float(row[i] / row.sum()), 4) for i, (s, row) in enumerate(zip(LABELS, matrix))},
+        "by_confidence": [
+            {"at_least": t, "share_of_rows": round(float((confidence >= t).mean()), 4),
+             "accuracy": round(float(correct[confidence >= t].mean()), 4)}
+            for t in (0.0, 0.5, 0.6, 0.7, 0.8)],
+        "accuracy_by_brand": {b: round(float(v), 4) for b, v in
+                              pd.Series(correct).groupby(test["entity"].to_numpy()).mean().sort_values().items()},
+    }
+
+
+# ---------------------------------------------------------------- charts
+
+def percent_bars(ax, names, values, colors):
+    bars = ax.barh(names, [100 * v for v in values], height=0.6, color=colors)
+    ax.bar_label(bars, fmt="%.1f%%", padding=5, fontsize=10, color=INK)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 100)
+    ax.set_xticks([])
+    ax.tick_params(axis="y", labelcolor=INK, length=0)
+    ax.spines["bottom"].set_visible(False)
+
+
+def draw_charts(metrics):
+    plt = chart_style()
+    results, best = metrics["test_results"], metrics["best_model"]
+    rows, tweets = metrics["test_rows"], metrics["test_tweets"]
+
+    order = sorted(results, key=lambda n: results[n]["accuracy"])
+    fig, ax = plt.subplots(figsize=(9, 4))
+    percent_bars(ax, order, [results[n]["accuracy"] for n in order], [BLUE if n == best else LIGHT for n in order])
+    ax.set_title("Accuracy on tweets the model has never seen")
+    fig.text(0.01, -0.02, f"{rows:,} test rows from {tweets:,} tweets. No version of a test tweet was in training.",
+             color=MUTED, fontsize=9)
+    fig.savefig(CHARTS / "model_comparison.png")
+    plt.close(fig)
+
+    names = [n for n in ("Naive Bayes, heavy cleaning", "Logistic regression, heavy cleaning",
+                         "Random forest, heavy cleaning")]
+    fig, ax = plt.subplots(figsize=(9, 3.4))
+    for y, name in enumerate(names):
+        fair, leaky = 100 * results[name]["accuracy"], 100 * metrics["random_split"][name]["accuracy"]
+        ax.plot([fair, leaky], [y, y], color=LIGHT, lw=3, zorder=1)
+        ax.scatter(leaky, y, s=90, color=LIGHT, edgecolor=MUTED, zorder=2, label="Random split" if y == 0 else None)
+        ax.scatter(fair, y, s=90, color=BLUE, zorder=2, label="Whole tweets held out" if y == 0 else None)
+        ax.annotate(f"{fair:.1f}%", (fair, y), xytext=(-9, 0), textcoords="offset points", ha="right", va="center")
+        ax.annotate(f"{leaky:.1f}%", (leaky, y), xytext=(9, 0), textcoords="offset points", va="center")
+    ax.set_yticks(range(3), [n.split(",")[0] for n in names], color=INK)
+    ax.set_ylim(2.5, -0.5)
+    ax.set_xlim(50, 100)
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    ax.grid(axis="x")
+    ax.tick_params(length=0)
+    ax.spines[["left", "bottom"]].set_visible(False)
+    ax.set_title("Same models, two ways of testing", pad=32)
+    ax.legend(ncols=2, frameon=False, loc="lower left", bbox_to_anchor=(-0.02, 1.0))
+    fig.savefig(CHARTS / "split_comparison.png")
+    plt.close(fig)
+
+    matrix = np.array(metrics["best_model_details"]["confusion_matrix"]["rows_are_true"])
+    share = 100 * matrix / matrix.sum(axis=1, keepdims=True)
+    fig, ax = plt.subplots(figsize=(6, 4.6))
+    from matplotlib.colors import LinearSegmentedColormap
+    ax.imshow(share, cmap=LinearSegmentedColormap.from_list("blue", ["#f3f7fd", BLUE]), vmin=0, vmax=85)
+    for i in range(3):
+        for j in range(3):
+            ax.text(j, i, f"{share[i, j]:.0f}%", ha="center", va="center", fontsize=13,
+                    color="white" if share[i, j] > 65 else INK, fontweight="bold" if i == j else "normal")
+    ax.set_xticks(range(3), LABELS, color=INK)
+    ax.set_yticks(range(3), LABELS, color=INK)
+    ax.set_xticks([0.5, 1.5], minor=True)
+    ax.set_yticks([0.5, 1.5], minor=True)
+    ax.grid(which="minor", color="white", lw=3)
+    ax.tick_params(which="both", length=0)
+    ax.spines[:].set_visible(False)
+    ax.set_xlabel("Model's answer")
+    ax.set_ylabel("Actual sentiment")
+    ax.set_title("Where each kind of tweet ends up")
+    fig.savefig(CHARTS / "confusion_matrix.png")
+    plt.close(fig)
+
+    levels = metrics["best_model_details"]["by_confidence"]
+    fig, ax = plt.subplots(figsize=(9, 3.2))
+    percent_bars(ax, ["All tweets" if not r["at_least"] else f"{r['at_least']:.0%} sure or more" for r in levels],
+                 [r["accuracy"] for r in levels], [LIGHT] + [BLUE] * (len(levels) - 1))
+    for y, r in enumerate(levels):
+        ax.text(2, y, f"{r['share_of_rows']:.0%} of tweets", va="center", fontsize=9,
+                color="white" if y else INK)
+    ax.set_title("Accuracy rises when the model is confident")
+    fig.savefig(CHARTS / "confidence.png")
+    plt.close(fig)
+
+
+def main():
+    df = clean(load_raw())
+    print("Cleaning text the original way...", flush=True)
+    df["heavy"] = df["text"].map(HeavyCleaner())
+    train, test, results, best, model, column = evaluate(df)
+    print("Repeating the random split for comparison...", flush=True)
+    metrics = {
+        "train_rows": len(train), "train_tweets": int(train["tweet_id"].nunique()),
+        "test_rows": len(test), "test_tweets": int(test["tweet_id"].nunique()),
+        "test_results": results,
+        "best_model": best,
+        "best_model_details": describe_best(test, model, column),
+        "random_split": random_split_check(df),
+    }
+    if column != "text":
+        raise SystemExit("The best model needs HeavyCleaner. Add it to the dashboard before shipping this model.")
+    MODEL_FILE.parent.mkdir(exist_ok=True)
+    joblib.dump(model, MODEL_FILE, compress=3)
+    save_json("metrics.json", metrics)
+    draw_charts(metrics)
+    print(f"Best: {best}, {results[best]['accuracy']:.1%} on unseen tweets")
+
+
+if __name__ == "__main__":
+    main()

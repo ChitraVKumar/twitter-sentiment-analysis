@@ -8,13 +8,11 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# Trained models (random_forest.pkl is ~225 MB, over GitHub's 100 MB limit).
-# Recreate them with: python train_ml_models.py
-models/*.pkl
+# Test cache
+.pytest_cache/
 
-# Datasets: download from Kaggle (see README). Keep the small results summary.
+# Dataset: download from Kaggle (see data/README.md)
 data/*.csv
-!data/ml_results_summary.csv
 
 # OS / editor files
 .DS_Store

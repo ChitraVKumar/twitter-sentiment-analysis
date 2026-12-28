@@ -1,17 +1,8 @@
+"""Download the word lists used by the heavy cleaning recipe. Run once before training."""
+
 import nltk
 
-print("Downloading NLTK data...")
-
-packages = [
-    'punkt',
-    'stopwords',
-    'wordnet',
-    'omw-1.4',
-    'averaged_perceptron_tagger'
-]
-
-for package in packages:
-    print(f"  Downloading {package}...")
-    nltk.download(package, quiet=True)
-
-print("NLTK data downloaded successfully!")
+for package in ("stopwords", "wordnet", "omw-1.4"):
+    if not nltk.download(package, quiet=True):
+        raise SystemExit(f"Could not download '{package}'. Check your connection and try again.")
+print("NLTK data is ready.")

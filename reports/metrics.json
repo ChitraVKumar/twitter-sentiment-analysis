@@ -1,0 +1,166 @@
+{
+  "train_rows": 44751,
+  "train_tweets": 8044,
+  "test_rows": 11189,
+  "test_tweets": 1988,
+  "test_results": {
+    "VADER, heavy cleaning": {
+      "accuracy": 0.4964,
+      "macro_f1": 0.4664
+    },
+    "VADER, light cleaning": {
+      "accuracy": 0.5047,
+      "macro_f1": 0.4735
+    },
+    "Always guess the most common class": {
+      "accuracy": 0.3685,
+      "macro_f1": 0.1795
+    },
+    "Naive Bayes, heavy cleaning": {
+      "cv_accuracy": 0.6192,
+      "accuracy": 0.6387,
+      "macro_f1": 0.6258
+    },
+    "Logistic regression, heavy cleaning": {
+      "cv_accuracy": 0.625,
+      "accuracy": 0.6361,
+      "macro_f1": 0.6292
+    },
+    "Random forest, heavy cleaning": {
+      "cv_accuracy": 0.6136,
+      "accuracy": 0.6263,
+      "macro_f1": 0.6157
+    },
+    "Naive Bayes, light cleaning": {
+      "cv_accuracy": 0.6576,
+      "accuracy": 0.6712,
+      "macro_f1": 0.6599
+    },
+    "Logistic regression, light cleaning": {
+      "cv_accuracy": 0.6624,
+      "accuracy": 0.6791,
+      "macro_f1": 0.6725
+    }
+  },
+  "best_model": "Logistic regression, light cleaning",
+  "best_model_details": {
+    "accuracy_95_interval": [
+      0.6594,
+      0.6974
+    ],
+    "accuracy_one_version_per_tweet": 0.6896,
+    "confusion_matrix": {
+      "labels": [
+        "Negative",
+        "Neutral",
+        "Positive"
+      ],
+      "rows_are_true": [
+        [
+          3111,
+          478,
+          534
+        ],
+        [
+          727,
+          1880,
+          777
+        ],
+        [
+          567,
+          507,
+          2608
+        ]
+      ]
+    },
+    "accuracy_by_class": {
+      "Negative": 0.7545,
+      "Neutral": 0.5556,
+      "Positive": 0.7083
+    },
+    "by_confidence": [
+      {
+        "at_least": 0.0,
+        "share_of_rows": 1.0,
+        "accuracy": 0.6791
+      },
+      {
+        "at_least": 0.5,
+        "share_of_rows": 0.8251,
+        "accuracy": 0.7297
+      },
+      {
+        "at_least": 0.6,
+        "share_of_rows": 0.6527,
+        "accuracy": 0.7793
+      },
+      {
+        "at_least": 0.7,
+        "share_of_rows": 0.4891,
+        "accuracy": 0.8231
+      },
+      {
+        "at_least": 0.8,
+        "share_of_rows": 0.3239,
+        "accuracy": 0.8642
+      }
+    ],
+    "accuracy_by_brand": {
+      "Google": 0.4785,
+      "PlayStation5(PS5)": 0.5,
+      "PlayerUnknownsBattlegrounds(PUBG)": 0.5878,
+      "CallOfDutyBlackopsColdWar": 0.5901,
+      "FIFA": 0.5952,
+      "Microsoft": 0.6039,
+      "Facebook": 0.6047,
+      "HomeDepot": 0.6146,
+      "Borderlands": 0.6359,
+      "CallOfDuty": 0.6417,
+      "TomClancysGhostRecon": 0.6425,
+      "Nvidia": 0.6443,
+      "Battlefield": 0.6644,
+      "Hearthstone": 0.6649,
+      "Cyberpunk2077": 0.6667,
+      "LeagueOfLegends": 0.6681,
+      "GrandTheftAuto(GTA)": 0.6696,
+      "Dota2": 0.6707,
+      "ApexLegends": 0.6743,
+      "Overwatch": 0.6975,
+      "johnson&johnson": 0.7154,
+      "Xbox(Xseries)": 0.717,
+      "Verizon": 0.7172,
+      "CS-GO": 0.7224,
+      "Fortnite": 0.7331,
+      "WorldOfCraft": 0.7361,
+      "NBA2K": 0.7444,
+      "RedDeadRedemption(RDR)": 0.7464,
+      "Amazon": 0.7488,
+      "AssassinsCreed": 0.7735,
+      "TomClancysRainbowSix": 0.805,
+      "MaddenNFL": 0.8513
+    }
+  },
+  "random_split": {
+    "test_rows_with_a_version_in_training": 0.9949,
+    "Naive Bayes, heavy cleaning": {
+      "accuracy": 0.7515,
+      "macro_f1": 0.7449
+    },
+    "Logistic regression, heavy cleaning": {
+      "accuracy": 0.7922,
+      "macro_f1": 0.7888
+    },
+    "Random forest, heavy cleaning": {
+      "accuracy": 0.9044,
+      "macro_f1": 0.9033
+    },
+    "Naive Bayes, light cleaning": {
+      "accuracy": 0.8095,
+      "macro_f1": 0.8034
+    },
+    "Logistic regression, light cleaning": {
+      "accuracy": 0.8709,
+      "macro_f1": 0.8691
+    }
+  }
+}

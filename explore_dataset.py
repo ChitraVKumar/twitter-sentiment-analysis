@@ -1,115 +1,67 @@
-import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
+"""Step 1. Check what is in the dataset. Writes reports/dataset_summary.json and a chart.
+
+Run: python explore_dataset.py
+"""
+
+from src.sentiment import BLUE, CHARTS, INK, LABELS, LIGHT, ORANGE, chart_style, clean, load_raw, save_json
 
 
-print("TWITTER ENTITY SENTIMENT ANALYSIS DATASET")
+def summarise(raw, df):
+    versions = raw.groupby("tweet_id").size()
+    return {
+        "rows": len(raw),
+        "tweets": int(raw["tweet_id"].nunique()),
+        "versions_per_tweet": [int(versions.min()), int(versions.max())],
+        "brands": int(raw["entity"].nunique()),
+        "missing_text": int(raw["text"].isna().sum()),
+        "irrelevant_rows": int((raw["sentiment"] == "Irrelevant").sum()),
+        "rows_used": len(df),
+        "tweets_used": int(df["tweet_id"].nunique()),
+        "median_words": int(df["text"].str.split().str.len().median()),
+        "sentiment": {s: int(n) for s, n in df["sentiment"].value_counts()[LABELS].items()},
+        "brand_sentiment": {
+            brand: {s: int(row[s]) for s in LABELS}
+            for brand, row in df.groupby(["entity", "sentiment"])["tweet_id"].nunique()
+                                .unstack(fill_value=0).iterrows()
+        },
+    }
 
 
-# Load the dataset
-print("\nLoading dataset...")
-df = pd.read_csv('data/twitter_training.csv', header=None, 
-                 names=['tweet_id', 'entity', 'sentiment', 'tweet_text'])
-
-print(f"Loaded {len(df)} tweets")
-
-# Basic info
-
-print("DATASET OVERVIEW")
-
-print(df.info())
-
-
-print("FIRST 5 ROWS")
-
-print(df.head())
-
-# Sentiment distribution
-
-print("SENTIMENT DISTRIBUTION")
-
-sentiment_counts = df['sentiment'].value_counts()
-print(sentiment_counts)
-print("\nPercentages:")
-print(df['sentiment'].value_counts(normalize=True) * 100)
-
-# Entity distribution
-
-print(" TOP 20 ENTITIES (Brands/Topics)")
-
-top_entities = df['entity'].value_counts().head(20)
-print(top_entities)
-
-# Text characteristics
-
-print("TEXT CHARACTERISTICS")
-
-df['text_length'] = df['tweet_text'].str.len()
-print(f"Average tweet length: {df['text_length'].mean():.0f} characters")
-print(f"Shortest tweet: {df['text_length'].min()} characters")
-print(f"Longest tweet: {df['text_length'].max()} characters")
-
-# Sample tweets by sentiment
-
-print("SAMPLE TWEETS BY SENTIMENT")
+def brand_chart(summary):
+    """Share of tweets per brand in each class."""
+    plt = chart_style()
+    rows = []
+    for brand, counts in summary["brand_sentiment"].items():
+        total = sum(counts.values())
+        rows.append((brand, *(100 * counts[s] / total for s in LABELS)))
+    rows.sort(key=lambda r: r[1] - r[3], reverse=True)
+    fig, ax = plt.subplots(figsize=(9, 10))
+    names, left = [r[0] for r in rows], [0] * len(rows)
+    for i, (label, color) in enumerate(zip(LABELS, [ORANGE, LIGHT, BLUE]), start=1):
+        widths = [r[i] for r in rows]
+        ax.barh(names, widths, left=left, height=0.7, color=color, edgecolor="white", linewidth=1.5, label=label)
+        left = [a + b for a, b in zip(left, widths)]
+    ax.invert_yaxis()
+    ax.set_xlim(0, 100)
+    ax.margins(y=0.01)
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    ax.tick_params(axis="y", labelcolor=INK, length=0)
+    ax.spines[["bottom", "left"]].set_visible(False)
+    ax.set_title("Share of each brand's tweets by sentiment, most negative first", pad=32)
+    ax.legend(ncols=3, frameon=False, loc="lower left", bbox_to_anchor=(-0.01, 1.0))
+    fig.savefig(CHARTS / "brand_sentiment.png")
+    plt.close(fig)
 
 
-for sentiment in df['sentiment'].unique()[:4]:  # Show first 4 sentiment types
-    print(f"\n{sentiment.upper()} Examples:")
-    samples = df[df['sentiment'] == sentiment].head(3)
-    for idx, row in samples.iterrows():
-        print(f"  • {row['tweet_text'][:100]}...")
-
-# Create visualizations
-print("\n Creating visualizations...")
-
-fig, axes = plt.subplots(2, 2, figsize=(14, 10))
-
-# 1. Sentiment Distribution
-sentiment_counts.plot(kind='bar', ax=axes[0, 0], color='skyblue', edgecolor='black')
-axes[0, 0].set_title('Sentiment Distribution', fontsize=14, fontweight='bold')
-axes[0, 0].set_xlabel('Sentiment')
-axes[0, 0].set_ylabel('Count')
-axes[0, 0].tick_params(axis='x', rotation=45)
-
-# 2. Top 15 Entities
-top_entities.head(15).plot(kind='barh', ax=axes[0, 1], color='coral', edgecolor='black')
-axes[0, 1].set_title('Top 15 Entities/Brands', fontsize=14, fontweight='bold')
-axes[0, 1].set_xlabel('Tweet Count')
-axes[0, 1].invert_yaxis()
-
-# 3. Tweet Length Distribution
-axes[1, 0].hist(df['text_length'], bins=30, edgecolor='black', color='lightgreen', alpha=0.7)
-axes[1, 0].axvline(df['text_length'].mean(), color='red', linestyle='--', 
-                   label=f'Mean: {df["text_length"].mean():.0f}')
-axes[1, 0].set_title('Tweet Length Distribution', fontsize=14, fontweight='bold')
-axes[1, 0].set_xlabel('Characters')
-axes[1, 0].set_ylabel('Frequency')
-axes[1, 0].legend()
-
-# 4. Sentiment Pie Chart
-sentiment_counts.plot(kind='pie', ax=axes[1, 1], autopct='%1.1f%%', startangle=90)
-axes[1, 1].set_title('Sentiment Proportions', fontsize=14, fontweight='bold')
-axes[1, 1].set_ylabel('')
-
-plt.tight_layout()
-plt.savefig('data/kaggle_dataset_exploration.png', dpi=300, bbox_inches='tight')
-print("Saved visualization: data/kaggle_dataset_exploration.png")
-
-# Save cleaned version
-df_clean = df.dropna()
-df_clean.to_csv('data/tweets.csv', index=False)
-print(f"\nSaved cleaned dataset: data/tweets.csv ({len(df_clean)} tweets)")
+def main():
+    raw = load_raw()
+    summary = summarise(raw, clean(raw))
+    save_json("dataset_summary.json", summary)
+    brand_chart(summary)
+    for key, value in summary.items():
+        if key != "brand_sentiment":
+            print(f"{key}: {value}")
 
 
-print(" EXPLORATION COMPLETE!")
-
-print(f"\nDataset Summary:")
-print(f"  Total tweets: {len(df)}")
-print(f"  Sentiments: {df['sentiment'].nunique()} types")
-print(f"  Entities: {df['entity'].nunique()} brands/topics")
-print(f"  Average length: {df['text_length'].mean():.0f} characters")
-
-print("\nFiles created:")
-print("  data/kaggle_dataset_exploration.png")
-print("  data/tweets.csv (cleaned)")
+if __name__ == "__main__":
+    main()
